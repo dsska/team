@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:16
+    container_name: teamfinder_db
+    env_file:
+      - .env
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      args:
+        # Зеркало ускоряет сборку и обходит частые обрывы TLS до pypi.org (смените при необходимости).
+        PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
+    container_name: teamfinder_web
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    expose:
+      - "8000"
+    volumes:
+      - static:/app/staticfiles
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  gateway:
+    build: ./nginx
+    container_name: teamfinder_gateway
+    ports:
+      - "80:80"
+      # Если :80 занят (другой сервис / macOS) или браузер не открывает — используйте http://127.0.0.1:8080
+      - "8080:80"
+    volumes:
+      - static:/staticfiles
+      - media:/media
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  static:
+  media:

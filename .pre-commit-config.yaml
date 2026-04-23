@@ -1,0 +1,17 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: pycodestyle
+        name: pycodestyle
+        language: python
+        additional_dependencies: [pycodestyle==2.12.1]
+        entry: pycodestyle
+        types: [python]
+        args: [--config=.pycodestyle, --]
